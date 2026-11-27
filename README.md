@@ -150,3 +150,7 @@ A signed APK for the current state is attached to the
 [v2026.10.30 release](https://github.com/physicistlk/deckcraft-android/releases/tag/v2026.10.30).
 
 See the upstream `kanaaka` repository for the full port notes and verification details.
+
+## 2026-11-27 re-port
+- Upstream v0.19.1 (pinned commit 4a980c33ddf37eb64157777fcaeab6d19baa5878)
+- APK: deckcraft-0.19.1-arm64-v8a-20261127.apk sha256 d358d4659354743b269265090ce7ee499df4eb4ad123c151f6f85c1dc8ec2fcb

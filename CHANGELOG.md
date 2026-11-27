@@ -236,3 +236,6 @@ crate) and signed with the same local test key as v0.1.0, so it installs over it
 
 ### Known issues
 See *Known gaps* in the [README](README.md) and [`docs/PORT-NOTES.md`](docs/PORT-NOTES.md).
+
+## 2026-11-27
+- Re-port to upstream v0.19.1 + rebuild Android APK.
