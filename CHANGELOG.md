@@ -1,3 +1,19 @@
+## 2026-11-28 — Rebuilt and republished (physical-mouse right-click round)
+
+| | |
+|---|---|
+| APK | `deckcraft-0.19.1-arm64-v8a-20261128.apk` — sha256 `d358d4659354743b269265090ce7ee499df4eb4ad123c151f6f85c1dc8ec2fcb` (built 2026-11-28, locally signed) |
+| Upstream pin | unchanged |
+| Package | `ai.storyteller.deckcraft` — versionName `0.18.1`, versionCode `16781825`, minSdk 26, targetSdk 35 |
+| ABI | `arm64-v8a` only |
+| ELF page alignment | `0x4000` (16 KB) — Android 16 compatible |
+
+### Changed
+- Rebuilt and republished so the current binary is easy to identify by date. No upstream
+  version change and no port source change: this APK is byte-identical to the previous build
+  and carries the same code, including the physical-mouse fix (the right button of an external
+  mouse is a real secondary click; long-press-to-menu no longer applies to a mouse).
+
 ## v0.5.1 — 2026-11-18 (same upstream 0.18.1; physical-mouse right click)
 
 | | |
