@@ -6,10 +6,10 @@ and egui interface, packaged as a NativeActivity APK for sideloading on arm64 de
 | | |
 |---|---|
 | Upstream project | [`storytold/deckcraft`](https://github.com/storytold/deckcraft) — Apache-2.0 OR MIT |
-| Pinned commit | `7cc73ab1` (upstream version `0.18.1`, tag `v0.18.1`) |
+| Pinned commit | `4a980c33` (upstream version `0.19.1`, tag `v0.19.1`) |
 | Android package | `ai.storyteller.deckcraft` |
-| Built APK | `deckcraft-0.18.1-arm64-v8a-20261118.apk` — 52.8 MB, arm64-v8a, signed with a local test key (2026-11-18) |
-| APK sha256 | `4fbc7c023f21b2cd1782caaeb08a21b613a044ccef502ae91f93951c848ef5e1` |
+| Built APK | `deckcraft-0.19.1-arm64-v8a-20261127.apk` — 52.8 MB, arm64-v8a, signed with a local test key (2026-11-27) |
+| APK sha256 | `d358d4659354743b269265090ce7ee499df4eb4ad123c151f6f85c1dc8ec2fcb` |
 | Upstream files changed | 7 tracked files plus 1 new (`save_dialogs.rs`) — see [`patches/`](patches/) |
 | New port crate | `apps/deckcraft-android/` — the shell crate plus resources |
 | Fonts | [`craft-fonts`](https://github.com/storytold/craft-fonts) @ `37827adc` (embedded at build time) |
@@ -41,7 +41,7 @@ from it; without the fonts a release build is refused).
 ```bash
 git clone https://github.com/storytold/deckcraft.git
 cd deckcraft
-git fetch --depth 1 origin 7cc73ab1
+git fetch --depth 1 origin 4a980c33ddf37eb64157777fcaeab6d19baa5878
 git checkout FETCH_HEAD                        # the exact commit this port targets
 git apply -3 /path/to/0001-deckcraft-android-port.patch
 cp -r /path/to/deckcraft-android/apps/deckcraft-android apps/
@@ -75,7 +75,7 @@ environment earlier releases were built in.
 ## Install
 
 ```bash
-adb install -r deckcraft-0.18.1-arm64-v8a-20261118.apk
+adb install -r deckcraft-0.19.1-arm64-v8a-20261127.apk
 ```
 or copy the APK to the device and open it (installing from unknown sources must be allowed).
 
