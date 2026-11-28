@@ -8,7 +8,7 @@ and egui interface, packaged as a NativeActivity APK for sideloading on arm64 de
 | Upstream project | [`storytold/deckcraft`](https://github.com/storytold/deckcraft) — Apache-2.0 OR MIT |
 | Pinned commit | `4a980c33` (upstream version `0.19.1`, tag `v0.19.1`) |
 | Android package | `ai.storyteller.deckcraft` |
-| Built APK | `deckcraft-0.19.1-arm64-v8a-20261127.apk` — 52.8 MB, arm64-v8a, signed with a local test key (2026-11-27) |
+| Built APK | `deckcraft-0.19.1-arm64-v8a-20261127.apk` — 53.8 MiB, arm64-v8a, signed with a local test key (2026-11-27) |
 | APK sha256 | `d358d4659354743b269265090ce7ee499df4eb4ad123c151f6f85c1dc8ec2fcb` |
 | Upstream files changed | 7 tracked files plus 1 new (`save_dialogs.rs`) — see [`patches/`](patches/) |
 | New port crate | `apps/deckcraft-android/` — the shell crate plus resources |
