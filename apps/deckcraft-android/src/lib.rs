@@ -363,6 +363,10 @@ pub fn android_main(app: winit::platform::android::activity::AndroidApp) {
         "DeckCraft",
         options,
         Box::new(|cc| {
+            // The framework runtime 0.20.0 draws its dialogs through (`SlideApp::framework_dialogs`):
+            // this window has no desktop window system to route, so it installs headless, as the
+            // browser build does. Installed before the app so its first pass already has the runtime.
+            deckcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
             let notices: Notices = Notices::default();
             let mut app = SlideApp::new(Session::new(), android_services(cc.egui_ctx.clone(), notices.clone()));
             load_prefs(&mut app);
@@ -498,6 +502,9 @@ impl eframe::App for Shell {
             }
         }
         self.inner.logic(ctx);
+        // After DeckCraft's own logic: the framework's close path, which asks before a window with
+        // unsaved presentations closes (the quit dialog) and is what releases that hold.
+        self.inner.close_path(ctx);
         save_prefs_if_due(&self.inner, &mut self.prefs_ui, &mut self.prefs_engine);
         self.quit_if_confirmed(ctx);
     }
@@ -528,6 +535,9 @@ impl eframe::App for Shell {
         // presses here (see `clipboard::shortcuts`).
         clipboard::shortcuts(raw);
         self.inner.raw_input_hook(ctx, raw);
+        // Then the framework's root values for this frame (theme mode, interface scale), as the
+        // desktop and browser shells do after their own input hook.
+        self.inner.before_input(ctx);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {

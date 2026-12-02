@@ -1,14 +1,14 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 4654de93..1fc221fd 100644
+index 14a2dd6a..f4c4326f 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -1290,6 +1290,20 @@ dependencies = [
+@@ -1787,6 +1787,20 @@ dependencies = [
   "winsafe",
  ]
  
 +[[package]]
 +name = "deckcraft-android"
-+version = "0.19.1"
++version = "0.20.0"
 +dependencies = [
 + "deckcraft-engine",
 + "deckcraft-ui-egui",
@@ -22,8 +22,8 @@ index 4654de93..1fc221fd 100644
 +
  [[package]]
  name = "deckcraft-anim"
- version = "0.19.1"
-@@ -6535,7 +6549,6 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
+ version = "0.20.0"
+@@ -7790,7 +7804,6 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
  [[package]]
  name = "winit"
  version = "0.30.13"
@@ -32,20 +32,20 @@ index 4654de93..1fc221fd 100644
   "ahash",
   "android-activity",
 diff --git a/Cargo.toml b/Cargo.toml
-index 675f184d..9f8baaa9 100644
+index 56a167d4..9e0961d2 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -138,4 +138,4 @@ egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev
- eframe = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
- egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
- egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
+@@ -144,4 +144,4 @@ egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev
+ eframe = { git = "https://github.com/storytold/egui.git", rev = "b9770908e0f304896f9658d239a7b29cf8af1564" }
+ egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "b9770908e0f304896f9658d239a7b29cf8af1564" }
+ egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "b9770908e0f304896f9658d239a7b29cf8af1564" }
 -winit = { git = "https://github.com/storytold/winit.git", rev = "a517b3846ee8457d84ee4975110bfda6797c44dc" }
 +winit = { path = "vendor/winit" }
 diff --git a/crates/ui-egui/src/app.rs b/crates/ui-egui/src/app.rs
-index 6fa915a2..43b4586e 100644
+index 845f591f..6927ffe4 100644
 --- a/crates/ui-egui/src/app.rs
 +++ b/crates/ui-egui/src/app.rs
-@@ -50,6 +50,7 @@ impl SlideApp {
+@@ -52,6 +52,7 @@ impl SlideApp {
              control_rx: None,
              squiggles: Default::default(),
              dialog: None,
@@ -53,7 +53,7 @@ index 6fa915a2..43b4586e 100644
              thesaurus_query: String::new(),
              show: None,
              anim_preview: None,
-@@ -235,6 +236,8 @@ impl SlideApp {
+@@ -240,6 +241,8 @@ impl SlideApp {
              // Inbox results are host file bytes and do not need fonts or a painted frame. A
              // window that starts hidden must still apply a file picked before its first UI pass.
              self.drain_inbox();
@@ -134,7 +134,7 @@ index 5d2d49d3..941bdc48 100644
          {
              match deckcraft_engine::cmd::file::save_bytes(&d.doc, ext) {
 diff --git a/crates/ui-egui/src/backstage/info.rs b/crates/ui-egui/src/backstage/info.rs
-index c0116846..5e837d08 100644
+index 5a9ed4aa..6030753a 100644
 --- a/crates/ui-egui/src/backstage/info.rs
 +++ b/crates/ui-egui/src/backstage/info.rs
 @@ -170,8 +170,7 @@ pub(super) fn save_as(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, out:
@@ -159,7 +159,7 @@ index c0116846..5e837d08 100644
                  app.export_as(fmt, json!({}))
              };
 diff --git a/crates/ui-egui/src/dialogs/body.rs b/crates/ui-egui/src/dialogs/body.rs
-index 5399735a..421d49c7 100644
+index bcbc2608..a62f1ce7 100644
 --- a/crates/ui-egui/src/dialogs/body.rs
 +++ b/crates/ui-egui/src/dialogs/body.rs
 @@ -339,9 +339,10 @@ fn dlg_close(app: &mut SlideApp, ui: &mut Ui, _d: &mut Dialog) -> bool {
@@ -177,10 +177,10 @@ index 5399735a..421d49c7 100644
                      run(app, "file.close", json!({}));
                  }
 diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
-index 3654fa15..16a5c607 100644
+index f866144f..9e44347d 100644
 --- a/crates/ui-egui/src/lib.rs
 +++ b/crates/ui-egui/src/lib.rs
-@@ -30,6 +30,7 @@ pub mod opening;
+@@ -31,6 +31,7 @@ pub mod opening;
  pub mod os_window;
  pub mod presenter;
  pub mod ribbon;
@@ -188,7 +188,7 @@ index 3654fa15..16a5c607 100644
  pub mod settings;
  pub mod show;
  pub mod sorter;
-@@ -231,6 +232,8 @@ pub struct SlideApp {
+@@ -232,6 +233,8 @@ pub struct SlideApp {
      /// Spelling squiggles, checked on a worker thread.
      pub squiggles: squiggles::Squiggles,
      pub dialog: Option<dialogs::Dialog>,

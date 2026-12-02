@@ -1,3 +1,19 @@
+## 2026-12-02 — Upstream 0.20.0
+
+| | |
+|---|---|
+| APK | `deckcraft-0.20.0-arm64-v8a-20261202.apk` — sha256 `e401011dd95d65a9ffef0d9c6a6a6f05d63878f2bfabb3b046d71de35a26521a` (built 2026-12-02, locally signed) |
+| Upstream pin | `99f845c691382f9d6e38d224cd19b617ac49096d` — tag `v0.20.0` |
+| Package | `ai.storyteller.deckcraft` — versionName `0.20.0`, versionCode `16782336`, minSdk 26, targetSdk 35 |
+| ABI | `arm64-v8a` only |
+| ELF page alignment | `0x4000` (16 KB) — Android 16 compatible |
+
+### Changed
+- Re-ported to upstream `0.20.0` (major bump). Port patch re-applied against the new tag and
+  regenerated; the port keeps file pickers, share intents, clipboard, text input/IME and mouse
+  buttons, plus the vendor/winit physical-mouse fix (an external mouse's right button is a real
+  secondary click).
+
 ## 2026-11-28 — Rebuilt and republished (physical-mouse right-click round)
 
 | | |

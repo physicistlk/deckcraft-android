@@ -6,10 +6,10 @@ and egui interface, packaged as a NativeActivity APK for sideloading on arm64 de
 | | |
 |---|---|
 | Upstream project | [`storytold/deckcraft`](https://github.com/storytold/deckcraft) — Apache-2.0 OR MIT |
-| Pinned commit | `4a980c33` (upstream version `0.19.1`, tag `v0.19.1`) |
+| Pinned commit | `99f845c691382f9d6e38d224cd19b617ac49096d` (upstream version `0.20.0`, tag `v0.20.0`) |
 | Android package | `ai.storyteller.deckcraft` |
-| Built APK | `deckcraft-0.19.1-arm64-v8a-20261128.apk` — 53.8 MiB, arm64-v8a, signed with a local test key (2026-11-28) |
-| APK sha256 | `d358d4659354743b269265090ce7ee499df4eb4ad123c151f6f85c1dc8ec2fcb` |
+| Built APK | `deckcraft-0.20.0-arm64-v8a-20261202.apk` — 58.4 MiB, arm64-v8a, signed with a local test key (2026-12-02) |
+| APK sha256 | `e401011dd95d65a9ffef0d9c6a6a6f05d63878f2bfabb3b046d71de35a26521a` |
 | Upstream files changed | 7 tracked files plus 1 new (`save_dialogs.rs`) — see [`patches/`](patches/) |
 | New port crate | `apps/deckcraft-android/` — the shell crate plus resources |
 | Fonts | [`craft-fonts`](https://github.com/storytold/craft-fonts) @ `37827adc` (embedded at build time) |
@@ -75,7 +75,7 @@ environment earlier releases were built in.
 ## Install
 
 ```bash
-adb install -r deckcraft-0.19.1-arm64-v8a-20261128.apk
+adb install -r deckcraft-0.20.0-arm64-v8a-20261202.apk
 ```
 or copy the APK to the device and open it (installing from unknown sources must be allowed).
 
@@ -153,4 +153,4 @@ See the upstream `kanaaka` repository for the full port notes and verification d
 
 ## 2026-11-27 re-port
 - Upstream v0.19.1 (pinned commit 4a980c33ddf37eb64157777fcaeab6d19baa5878)
-- APK: deckcraft-0.19.1-arm64-v8a-20261128.apk sha256 d358d4659354743b269265090ce7ee499df4eb4ad123c151f6f85c1dc8ec2fcb
+- APK: deckcraft-0.20.0-arm64-v8a-20261202.apk sha256 e401011dd95d65a9ffef0d9c6a6a6f05d63878f2bfabb3b046d71de35a26521a
