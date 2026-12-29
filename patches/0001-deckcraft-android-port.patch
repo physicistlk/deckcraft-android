@@ -1,20 +1,21 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 14a2dd6a..f4c4326f 100644
+index de54c2bc..2d186947 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -1787,6 +1787,20 @@ dependencies = [
+@@ -2444,6 +2444,21 @@ dependencies = [
   "winsafe",
  ]
  
 +[[package]]
 +name = "deckcraft-android"
-+version = "0.20.0"
++version = "0.21.0"
 +dependencies = [
++ "craft",
 + "deckcraft-engine",
 + "deckcraft-ui-egui",
 + "eframe",
 + "egui",
-+ "jni 0.22.4",
++ "jni",
 + "log",
 + "serde_json",
 + "winit",
@@ -22,289 +23,25 @@ index 14a2dd6a..f4c4326f 100644
 +
  [[package]]
  name = "deckcraft-anim"
- version = "0.20.0"
-@@ -7790,7 +7804,6 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
+ version = "0.21.0"
+@@ -9347,7 +9362,6 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
  [[package]]
  name = "winit"
  version = "0.30.13"
--source = "git+https://github.com/storytold/winit.git?rev=a517b3846ee8457d84ee4975110bfda6797c44dc#a517b3846ee8457d84ee4975110bfda6797c44dc"
+-source = "git+https://github.com/storytold/winit.git?rev=0dfcec0eb62fda5904137a63a6dd0c3d83295f45#0dfcec0eb62fda5904137a63a6dd0c3d83295f45"
  dependencies = [
   "ahash",
   "android-activity",
 diff --git a/Cargo.toml b/Cargo.toml
-index 56a167d4..9e0961d2 100644
+index 9c371a07..44a95c5b 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -144,4 +144,4 @@ egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev
- eframe = { git = "https://github.com/storytold/egui.git", rev = "b9770908e0f304896f9658d239a7b29cf8af1564" }
- egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "b9770908e0f304896f9658d239a7b29cf8af1564" }
- egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "b9770908e0f304896f9658d239a7b29cf8af1564" }
--winit = { git = "https://github.com/storytold/winit.git", rev = "a517b3846ee8457d84ee4975110bfda6797c44dc" }
+@@ -148,7 +148,7 @@ egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev
+ eframe = { git = "https://github.com/storytold/egui.git", rev = "07c20531f89717e461c0f387dd1f9649553f9321" }
+ egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "07c20531f89717e461c0f387dd1f9649553f9321" }
+ egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "07c20531f89717e461c0f387dd1f9649553f9321" }
+-winit = { git = "https://github.com/storytold/winit.git", rev = "0dfcec0eb62fda5904137a63a6dd0c3d83295f45" }
 +winit = { path = "vendor/winit" }
-diff --git a/crates/ui-egui/src/app.rs b/crates/ui-egui/src/app.rs
-index 845f591f..6927ffe4 100644
---- a/crates/ui-egui/src/app.rs
-+++ b/crates/ui-egui/src/app.rs
-@@ -52,6 +52,7 @@ impl SlideApp {
-             control_rx: None,
-             squiggles: Default::default(),
-             dialog: None,
-+            pending_save: None,
-             thesaurus_query: String::new(),
-             show: None,
-             anim_preview: None,
-@@ -240,6 +241,8 @@ impl SlideApp {
-             // Inbox results are host file bytes and do not need fonts or a painted frame. A
-             // window that starts hidden must still apply a file picked before its first UI pass.
-             self.drain_inbox();
-+            // A save dialog that answered between frames: what asked runs now, with the path.
-+            self.poll_save();
-         }
-         self.drain_screenshots();
-         // `raw_input_hook` ran before this logic pass. This is normally a no-op now that
-diff --git a/crates/ui-egui/src/app/files.rs b/crates/ui-egui/src/app/files.rs
-index 5d2d49d3..941bdc48 100644
---- a/crates/ui-egui/src/app/files.rs
-+++ b/crates/ui-egui/src/app/files.rs
-@@ -208,19 +208,22 @@ impl SlideApp {
-             }
-         };
-         let suggested = self.suggested_name(ext);
--        if let Some(pick) = self.services.pick_save.as_mut() {
--            let Some(path) = pick(&suggested) else { return false };
-+        // A host with a save dialog gets the path back, so the export runs on the frame it
-+        // arrives. The presentation is untouched either way: an export is a copy, and it must not
-+        // become the deck's own file.
-+        let save_extra = extra.clone();
-+        let asked = self.ask_save(&suggested, move |app, path| {
-             let mut params = json!({"path": path, "format": format, "all": all});
--            if let (Some(o), Some(x)) = (params.as_object_mut(), extra.as_object()) {
-+            if let (Some(o), Some(x)) = (params.as_object_mut(), save_extra.as_object()) {
-                 o.extend(x.clone());
-             }
--            return match self.run("file.export", params) {
--                Ok(_) => {
--                    self.set_status(format!("Exported {path}"));
--                    true
--                }
--                Err(_) => false,
--            };
-+            match app.run("file.export", params) {
-+                Ok(_) => app.set_status(format!("Exported {path}")),
-+                Err(_) => {}
-+            }
-+        });
-+        if asked {
-+            return true;
-         }
-         let Some(doc) = self.session.active().map(|d| d.doc.clone()) else { return false };
-         let bytes = match format {
-@@ -458,20 +461,20 @@ impl SlideApp {
-         let name = self.session.active().map(|d| d.title()).unwrap_or_else(|| "Presentation".into());
-         let ext = if format == "pptx" { "pptx" } else { "deckcraft" };
-         let suggested = format!("{name}.{ext}");
--        if let Some(pick) = self.services.pick_save.as_mut() {
--            if let Some(path) = pick(&suggested) {
--                match self.session.execute("file.saveAs", &json!({"path": path})) {
--                    Ok(_) => {
--                        self.set_status(format!("Saved {path}"));
--                        self.ui.recent.retain(|p| *p != path);
--                        self.ui.recent.insert(0, path);
--                    }
--                    Err(e) => self.set_status(e.to_string()),
--                }
-+        // A host with a save dialog gets the path back, so the presentation learns which file it
-+        // is: the title bar follows, Save stops asking, and closing stops prompting. Only a host
-+        // with neither a blocking nor an asynchronous dialog falls through to the bytes below,
-+        // which cannot name what they wrote.
-+        let asked = self.ask_save(&suggested, |app, path| match app.session.execute("file.saveAs", &json!({"path": path})) {
-+            Ok(_) => {
-+                app.set_status(format!("Saved {path}"));
-+                app.ui.recent.retain(|p| p != path);
-+                app.ui.recent.insert(0, path.to_string());
-             }
--        } else if self.services.host_save.is_some() {
--            let _ = self.save_to_host(Some(ext));
--        } else if let Some(dl) = self.services.download.as_mut()
-+            Err(e) => app.set_status(e.to_string()),
-+        });
-+        if !asked
-+            && let Some(dl) = self.services.download.as_mut()
-             && let Some(d) = self.session.active()
-         {
-             match deckcraft_engine::cmd::file::save_bytes(&d.doc, ext) {
-diff --git a/crates/ui-egui/src/backstage/info.rs b/crates/ui-egui/src/backstage/info.rs
-index 5a9ed4aa..6030753a 100644
---- a/crates/ui-egui/src/backstage/info.rs
-+++ b/crates/ui-egui/src/backstage/info.rs
-@@ -170,8 +170,7 @@ pub(super) fn save_as(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, out:
-             })
-             .response
-             .widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, "Save as type"));
--        // A page that keeps the files (`host_save`) saves; plain web downloads.
--        let web = app.services.pick_save.is_none() && app.services.host_save.is_none();
-+        let web = app.services.pick_save.is_none() && app.services.pick_save_async.is_none();
-         let label = if web { "Download" } else { "Save" };
-         let save = ui.add(egui::Button::new(RichText::new(label).color(t.accent_text)).fill(t.accent).min_size(vec2(84.0, 26.0)));
-         if save
-@@ -191,7 +190,9 @@ pub(super) fn save_as(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, out:
-                 let snapshot = |app: &SlideApp| app.session.active().map(|d| (d.path.clone(), d.is_dirty(), d.revision));
-                 let before = snapshot(app);
-                 app.save_as_dialog(fmt);
--                web || snapshot(app) != before
-+                // An asynchronous host opens the picker now and answers between frames, so the path
-+                // is not in the document yet; the picker floats above whatever is showing.
-+                web || app.save_dialog_open() || app.session.active().map(|d| (d.path.clone(), d.is_dirty(), d.revision)) != before
-             } else {
-                 app.export_as(fmt, json!({}))
-             };
-diff --git a/crates/ui-egui/src/dialogs/body.rs b/crates/ui-egui/src/dialogs/body.rs
-index bcbc2608..a62f1ce7 100644
---- a/crates/ui-egui/src/dialogs/body.rs
-+++ b/crates/ui-egui/src/dialogs/body.rs
-@@ -339,9 +339,10 @@ fn dlg_close(app: &mut SlideApp, ui: &mut Ui, _d: &mut Dialog) -> bool {
-             let save = ui.add(egui::Button::new(egui::RichText::new("Save").color(t.accent_text)).fill(t.accent).min_size(vec2(72.0, 24.0)));
-             if save.clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                 app.save();
--                // In the browser a save is a download: the presentation stays "unsaved". A page
--                // that keeps the files saves it for real, so a failed save keeps it open.
--                let web = app.services.pick_save.is_none() && app.services.download.is_some() && app.services.host_save.is_none();
-+                // In the browser a save is a download: the presentation stays "unsaved". A host
-+                // with an asynchronous picker is not the browser: it names the file, so wait for
-+                // that rather than closing the document now.
-+                let web = app.services.pick_save.is_none() && app.services.pick_save_async.is_none() && app.services.download.is_some();
-                 if web || app.session.active().is_some_and(|d| !d.is_dirty()) {
-                     run(app, "file.close", json!({}));
-                 }
-diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
-index f866144f..9e44347d 100644
---- a/crates/ui-egui/src/lib.rs
-+++ b/crates/ui-egui/src/lib.rs
-@@ -31,6 +31,7 @@ pub mod opening;
- pub mod os_window;
- pub mod presenter;
- pub mod ribbon;
-+mod save_dialogs;
- pub mod settings;
- pub mod show;
- pub mod sorter;
-@@ -232,6 +233,8 @@ pub struct SlideApp {
-     /// Spelling squiggles, checked on a worker thread.
-     pub squiggles: squiggles::Squiggles,
-     pub dialog: Option<dialogs::Dialog>,
-+    /// The save dialog the host is showing, and what to do with its answer ([`save_dialogs`]).
-+    pub(crate) pending_save: Option<save_dialogs::PendingSave>,
-     /// The word looked up in the Thesaurus pane.
-     pub thesaurus_query: String,
-     pub show: Option<show::Show>,
-diff --git a/crates/ui-egui/src/save_dialogs.rs b/crates/ui-egui/src/save_dialogs.rs
-new file mode 100644
-index 00000000..e004c497
---- /dev/null
-+++ b/crates/ui-egui/src/save_dialogs.rs
-@@ -0,0 +1,87 @@
-+//! Save dialogs that don't hold the frame, and what the answer to them is for.
-+//!
-+//! # Why this exists
-+//!
-+//! `Services::pick_save` is the blocking shape: the host shows a panel and returns the chosen path
-+//! in the same call. That works on the desktop (`rfd`) and cannot work on a host that draws its own
-+//! picker between frames — the browser, and Android, where there is no native dialog to call at
-+//! all. Those hosts return a receiver instead ([`crate::Services::pick_save_async`]) and the app
-+//! does what the blocking call would have done on the frame the path arrives, exactly as
-+//! [`crate::dialogs`] and [`crate::backstage`] already do for pictures and opening.
-+//!
-+//! # The cost of not having it
-+//!
-+//! Handing the host finished *bytes* instead (the web `download` path) looks equivalent and is not:
-+//! the app is never told where the file went, so the document's path stays `None` and the
-+//! presentation is still untitled with unsaved changes — the title bar never changes, `Ctrl+S` asks for a location
-+//! again, and closing prompts to save what was just saved. Every save dialog in this app goes
-+//! through [`SlideApp::ask_save`] so that cannot happen.
-+
-+use std::sync::mpsc::{Receiver, TryRecvError};
-+
-+use crate::SlideApp;
-+
-+/// A save dialog the host is showing: the answer arrives on `rx`, and `after` is what the blocking
-+/// `pick_save` would have run with it.
-+pub(crate) struct PendingSave {
-+    rx: Receiver<Option<String>>,
-+    after: Box<dyn FnOnce(&mut SlideApp, &str)>,
-+}
-+
-+impl SlideApp {
-+    /// Whether a save dialog is open (its answer hasn't arrived yet).
-+    pub fn save_dialog_open(&self) -> bool {
-+        self.pending_save.is_some()
-+    }
-+
-+    /// Ask for a path to save to, and do `after` with it: straight away for a blocking host dialog,
-+    /// on a later frame for an asynchronous one.
-+    ///
-+    /// Returns false when the host has neither, which is how a caller knows to fall back to its
-+    /// browser-download path — and only then, because a host with a picker must never be handed
-+    /// bytes it cannot name.
-+    pub(crate) fn ask_save(&mut self, suggested: &str, after: impl FnOnce(&mut SlideApp, &str) + 'static) -> bool {
-+        // One dialog at a time: the app has one pending action, and while it is waiting the answer
-+        // to it decides what happens.
-+        if self.pending_save.is_some() {
-+            return true;
-+        }
-+        let sync_path = {
-+            let Some(pick) = self.services.pick_save.as_mut() else {
-+                // Fall through to the async host dialog below.
-+                let Some(ask) = &self.services.pick_save_async else {
-+                    return false;
-+                };
-+                self.pending_save = Some(PendingSave { rx: ask(suggested), after: Box::new(after) });
-+                return true;
-+            };
-+            pick(suggested)
-+        };
-+        if let Some(path) = sync_path {
-+            after(self, &path);
-+        }
-+        return true;
-+    }
-+
-+    /// Use the answer, once there is one. Called every frame from [`SlideApp::logic`].
-+    pub(crate) fn poll_save(&mut self) {
-+        let Some(pending) = self.pending_save.as_ref() else {
-+            return;
-+        };
-+        match pending.rx.try_recv() {
-+            Err(TryRecvError::Empty) => {}
-+            Ok(answer) => {
-+                let Some(PendingSave { after, .. }) = self.pending_save.take() else {
-+                    return;
-+                };
-+                // Nothing to do with a cancelled dialog, which is what an empty answer is.
-+                if let Some(path) = answer {
-+                    after(self, &path);
-+                }
-+            }
-+            // The host went away without answering (its sender was dropped): a cancellation, not a
-+            // dialog this app will wait on for ever.
-+            Err(TryRecvError::Disconnected) => self.pending_save = None,
-+        }
-+    }
-+}
-diff --git a/crates/ui-egui/src/services.rs b/crates/ui-egui/src/services.rs
-index fd45ea17..5e90499d 100644
---- a/crates/ui-egui/src/services.rs
-+++ b/crates/ui-egui/src/services.rs
-@@ -46,6 +46,13 @@ pub struct Services {
-     pub pick_open: Option<PickFn>,
-     /// Save dialog with a suggested name → path.
-     pub pick_save: Option<PickFn>,
-+    /// A save dialog whose answer arrives later: what `pick_save` is for a host that cannot show a
-+    /// panel without ending the frame — the browser, and Android, where the picker is drawn with
-+    /// egui between frames. The host returns a receiver and the app runs what asked on the frame
-+    /// the path arrives (the `save_dialogs` module); an empty answer is a cancellation. A host with
-+    /// this must be preferred over handing it finished bytes, which cannot tell the app where they
-+    /// went.
-+    pub pick_save_async: Option<Box<dyn Fn(&str) -> std::sync::mpsc::Receiver<Option<String>>>>,
-     pub read: Option<ReadFn>,
-     pub write: Option<WriteFn>,
-     /// Asynchronous open dialog (web). The callback receives the purpose and the request id
+ # END port-kit framework overrides
+ 
+ [workspace.metadata.cl]

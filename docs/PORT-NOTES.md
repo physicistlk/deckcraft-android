@@ -1,13 +1,52 @@
 # Port notes — DeckCraft on Android
 
 Upstream: [`storytold/deckcraft`](https://github.com/storytold/deckcraft) @
-`4ce29446` (v0.13.1)
-Published APK: `deckcraft-0.12.0-arm64-v8a-20261028.apk`
+`fc21937d` (v0.21.0)
+Published APK: see [`CHANGELOG.md`](../CHANGELOG.md)
 
-The port is `apps/deckcraft-android/` (`src/lib.rs`, `src/file_picker.rs`, `src/modifiers.rs`,
-`src/prefs_watch.rs`, `src/touch_scroll.rs`, `src/clipboard.rs`) plus a small upstream seam: the
-asynchronous save-dialog support from §2, made of `save_dialogs.rs` (new) and the
-`Services`/frame-loop changes that drive it.
+The port is `apps/deckcraft-android/` (`src/lib.rs`, `src/files.rs`, `src/file_picker.rs`,
+`src/intents.rs`, `src/modifiers.rs`, `src/touch_scroll.rs`, `src/clipboard.rs`) plus the two-file
+upstream patch (`Cargo.toml`, `Cargo.lock`) that points `winit` at `vendor/winit` and registers the
+`deckcraft-android` package in the lock.
+
+## 2026-12-27 — Upstream 0.21.0 (host file service re-port)
+
+Upstream 0.21 replaced the `Services` callback struct (`pick_open`, `pick_save`, `open_async`,
+`pick_save_async`, `download`, `inbox`) with the `craft::host::Files` service on
+`Platform::host`, and moved runtime/font/settings installation into `SlideApp::new(ctx, platform)`.
+`SlideApp::raw_input_hook` now calls `embed::before_input` itself, and `close_path`/`quit_confirmed`
+no longer exist. The 9-file upstream seam (including `save_dialogs.rs`) is therefore obsolete: the
+port patch is down to `Cargo.toml` and `Cargo.lock`, and the Android file behaviour lives in the
+port crate.
+
+- **`src/files.rs` (new)** — `AndroidFiles` implements `craft::host::Files` over the existing
+  in-app picker: `pick` queues a `file_picker::request_in` dialog and returns a `PickId`;
+  `take_answer` / `pending_pick` poll the receiver each frame. A Save pick answers
+  `Picked::Saved { path, .. }` without writing bytes, so the app writes via `Files::write` and
+  records the document's path (title bar follows, Save stops asking, closing stops prompting).
+  `browser_saves()` is `false`; `save(request, bytes)` writes atomically for browser-shaped callers.
+  `last_folder(purpose)`, `directory` and `default_directory` seed the picker's starting folder
+  (`file_picker::request_in`).
+- **`src/lib.rs`** — builds `Platform` (`InstallSpec`, `Host` with `AndroidFiles` and
+  `i18n::host_i18n()`, `settings: Location::Dir(data_dir)`), creates `SlideApp::new`, and wraps it
+  in `Shell` for the clipboard/modifier/touch/intent bridges and `file_picker::draw`. Removed the
+  old `Services` wiring, `before_input` call, `close_path` call and `Notices` channel; `on_exit` and
+  focus loss call `SlideApp::leave()` to flush `config.toml`.
+- **`src/prefs_watch.rs` (removed)** — upstream's `SettingsStore` now saves `config.toml` on its
+  own frame loop; the legacy `ui.json`/`prefs.json` writer is no longer used (existing legacy
+  files are not imported by 0.21).
+- **Cargo.lock / Cargo.toml (port crate)** — added `craft` to the port crate for the host service
+  and runtime install spec; `winit` in the workspace patch points to `vendor/winit` (unchanged).
+
+**Checked:** `git apply --check` of the regenerated patch against a pristine `git archive fc21937d`
+plus the port's `apps/` and `vendor/` exits 0, and the assembled tree matches the build tree. The
+build ran `scripts/build-apk-linux.sh` (`cargo apk build --release -p deckcraft-android`,
+`CRAFT_FONTS_REQUIRED=1`, `CARGO_PROFILE_RELEASE_STRIP=symbols`): signed `arm64-v8a` APK, 75.6 MiB,
+sha256 `fd37766756b7fc486dba0f75144d882b693db3039960007626c54e0c812b683b`, versionName `0.21.0`,
+versionCode `16782592`, v2/v3 signatures, 16 KB aligned, 57 `CraftFont` entries embedded. Cargo
+normalized the `Cargo.lock` entry from `"jni 0.22.4"` to `"jni"` during the build; the patch was
+regenerated from the build tree afterwards. The port crate's host tests pass (19/19, including the
+new `AndroidFiles` save tests). Device/emulator testing was not run for this build.
 
 ## 2026-10-30 — Trackpad wheel + pen hover (already in the vendored winit)
 

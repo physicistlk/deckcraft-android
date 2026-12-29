@@ -1,3 +1,19 @@
+## 2026-12-27 — Upstream 0.21.0
+
+| | |
+|---|---|
+| APK | `deckcraft-0.21.0-arm64-v8a-20261227.apk` — 75.6 MiB — sha256 `fd37766756b7fc486dba0f75144d882b693db3039960007626c54e0c812b683b` (built 2026-12-29, locally signed) |
+| APK sha256 | `fd37766756b7fc486dba0f75144d882b693db3039960007626c54e0c812b683b` |
+| Upstream pin | `fc21937dcc043c6bff4f3e393521539db1ef3edc` — tag `v0.21.0` |
+| Package | `ai.storyteller.deckcraft` — versionName `0.21.0`, versionCode `16782592`, minSdk 26, targetSdk 35 |
+| ABI | `arm64-v8a` only |
+| ELF page alignment | `0x4000` (16 KB) — Android 16 compatible |
+
+### Changed
+- Re-ported to upstream `0.21.0`. The upstream patch shrank to `Cargo.toml` and `Cargo.lock` only (winit path override and the `deckcraft-android` lock entry); no upstream source files are modified.
+- DeckCraft 0.21 replaced the old `Services` callbacks (`pick_open`/`pick_save`/`open_async`/`pick_save_async`/`download`/`inbox`) with the `craft::host::Files` service on `Platform::host`. The port now supplies `apps/deckcraft-android/src/files.rs` implementing `Files` over the existing in-app picker, so Save As/Export answers `Picked::Saved` and the app records the saved path itself (no `save_dialogs.rs` upstream seam).
+- `SlideApp::new(ctx, platform)` now installs the craft-ui runtime, fonts and settings store (`config.toml` in the app's data directory); the shell installs the host, recovery folder and input bridges around it. Removed `prefs_watch.rs` (legacy `ui.json`/`prefs.json` writer); settings are flushed on focus loss and exit via `SlideApp::leave()`.
+
 ## 2026-12-02 — Upstream 0.20.0
 
 | | |

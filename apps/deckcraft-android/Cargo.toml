@@ -22,6 +22,10 @@ crate-type = ["cdylib"]
 # the version android-activity itself depends on, so this unifies rather than compiling a second
 # layer.
 jni = "0.22"
+# The host file service this shell supplies (`src/files.rs`) and the craft-ui runtime installed by
+# `SlideApp::new` (`src/lib.rs`): `craft::host`, `craft::settings`, `craft::ui::runtime::InstallSpec`
+# and `craft::window::system::SystemWindows`. Features are unified with `deckcraft-ui-egui`'s.
+craft = { workspace = true, features = ["ui", "platform", "settings", "window"] }
 deckcraft-engine = { workspace = true }
 deckcraft-ui-egui = { workspace = true }
 egui = { workspace = true }

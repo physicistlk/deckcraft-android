@@ -104,6 +104,8 @@ struct Pending {
     started: bool,
     /// Where the answer goes; the app polls it once a frame.
     answer: Option<Sender<Vec<PathBuf>>>,
+    /// Starting directory from the host's file request, if it named one.
+    start_dir: Option<PathBuf>,
 }
 
 thread_local! {
@@ -128,6 +130,18 @@ pub fn extensions(filters: &[&[&str]]) -> Option<Vec<String>> {
 /// can only use one answer at a time, and leaving the old request waiting would
 /// strand it.
 pub fn request(kind: Kind, title: &str, extensions: Option<Vec<String>>, suggested: Option<String>) -> Receiver<Vec<PathBuf>> {
+    request_in(kind, title, extensions, suggested, None)
+}
+
+/// Queue a dialog with a starting directory, as the host's file service asks (`src/files.rs`).
+/// `None` uses the default root (see `default_dir`).
+pub fn request_in(
+    kind: Kind,
+    title: &str,
+    extensions: Option<Vec<String>>,
+    suggested: Option<String>,
+    start_dir: Option<PathBuf>,
+) -> Receiver<Vec<PathBuf>> {
     let (tx, rx) = channel();
     PENDING.with(|slot| {
         let mut slot = slot.borrow_mut();
@@ -146,6 +160,7 @@ pub fn request(kind: Kind, title: &str, extensions: Option<Vec<String>>, suggest
             note: None,
             started: false,
             answer: Some(tx),
+            start_dir,
         });
     });
     rx
@@ -318,7 +333,7 @@ pub fn draw(ctx: &egui::Context) {
     // First frame: pick a starting directory.
     if !pending.started {
         pending.started = true;
-        pending.dir = default_dir();
+        pending.dir = pending.start_dir.clone().unwrap_or_else(default_dir);
         if kind == Kind::Save && pending.name.is_empty() {
             pending.name = "untitled".to_string();
         }

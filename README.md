@@ -6,11 +6,11 @@ and egui interface, packaged as a NativeActivity APK for sideloading on arm64 de
 | | |
 |---|---|
 | Upstream project | [`storytold/deckcraft`](https://github.com/storytold/deckcraft) — Apache-2.0 OR MIT |
-| Pinned commit | `99f845c691382f9d6e38d224cd19b617ac49096d` (upstream version `0.20.0`, tag `v0.20.0`) |
+| Pinned commit | `fc21937dcc043c6bff4f3e393521539db1ef3edc` (upstream version `0.21.0`, tag `v0.21.0`) |
 | Android package | `ai.storyteller.deckcraft` |
-| Built APK | `deckcraft-0.20.0-arm64-v8a-20261202.apk` — 58.4 MiB, arm64-v8a, signed with a local test key (2026-12-02) |
-| APK sha256 | `e401011dd95d65a9ffef0d9c6a6a6f05d63878f2bfabb3b046d71de35a26521a` |
-| Upstream files changed | 7 tracked files plus 1 new (`save_dialogs.rs`) — see [`patches/`](patches/) |
+| Built APK | `deckcraft-0.21.0-arm64-v8a-20261227.apk` — 75.6 MiB, arm64-v8a, signed with a local test key (2026-12-27) |
+| APK sha256 | `fd37766756b7fc486dba0f75144d882b693db3039960007626c54e0c812b683b` |
+| Upstream files changed | 2 tracked files (`Cargo.toml`, `Cargo.lock`), no upstream source edits — see [`patches/`](patches/) |
 | New port crate | `apps/deckcraft-android/` — the shell crate plus resources |
 | Fonts | [`craft-fonts`](https://github.com/storytold/craft-fonts) @ `37827adc` (embedded at build time) |
 
@@ -41,9 +41,9 @@ from it; without the fonts a release build is refused).
 ```bash
 git clone https://github.com/storytold/deckcraft.git
 cd deckcraft
-git fetch --depth 1 origin 4a980c33ddf37eb64157777fcaeab6d19baa5878
+git fetch --depth 1 origin fc21937dcc043c6bff4f3e393521539db1ef3edc
 git checkout FETCH_HEAD                        # the exact commit this port targets
-git apply -3 /path/to/0001-deckcraft-android-port.patch
+git apply /path/to/0001-deckcraft-android-port.patch
 cp -r /path/to/deckcraft-android/apps/deckcraft-android apps/
 cp -r /path/to/deckcraft-android/vendor .      # the patched winit the manifest points at
 
@@ -75,7 +75,7 @@ environment earlier releases were built in.
 ## Install
 
 ```bash
-adb install -r deckcraft-0.20.0-arm64-v8a-20261202.apk
+adb install -r deckcraft-0.21.0-arm64-v8a-20261227.apk
 ```
 or copy the APK to the device and open it (installing from unknown sources must be allowed).
 
@@ -85,18 +85,18 @@ the in-app picker to reach files outside the app's own folders. Without it, Andr
 
 ## Verification status
 
-Everything below was checked on the machine this build was made on, on 2026-10-28. A tick means the
+Everything below was checked on the machine this build was made on, on 2026-12-29. A tick means the
 check was *run*, not inferred; the wording says how far it goes. The APK was **not** launched on a
 device or emulator as part of this build.
 
 | Claim | How it was checked | Result |
 |---|---|---|
-| `patches/…patch` applies to a clean checkout of the pin | fresh `git worktree` at `7cc73ab1` + `git apply --check` | ✅ applies cleanly |
-| The port crate compiles for Android | `cargo check -p deckcraft-android --target aarch64-linux-android`, with `CRAFT_FONTS_REQUIRED=1` | ✅ exit 0 |
-| The port crate's own tests | `cargo test -p deckcraft-android --lib` with winit's host backends enabled (see `CHANGELOG.md`) | ✅ 16 pass |
-| APK is signed and is the right artifact | `apksigner verify --verbose`, `aapt2 dump badging`, `unzip -l`, `llvm-nm`, sha256 | ✅ v2/v3 signatures true, `native-code: 'arm64-v8a'`, package `ai.storyteller.deckcraft` |
+| `patches/…patch` applies to a clean checkout of the pin | fresh `git archive fc21937d` + port `apps/` and `vendor/` + `git apply --check` | ✅ applies cleanly |
+| The port crate compiles for Android | `scripts/build-apk-linux.sh` (`cargo apk build --release -p deckcraft-android`, `CRAFT_FONTS_REQUIRED=1`, `CARGO_PROFILE_RELEASE_STRIP=symbols`) | ✅ exit 0 |
+| The port crate's own tests | `cargo test -p deckcraft-android --lib` with winit's host backends enabled (see `CHANGELOG.md`) | ✅ 19 pass |
+| APK is signed and is the right artifact | `apksigner verify --verbose`, `aapt2 dump badging`, `unzip -l`, `llvm-nm`, `zipalign -c -P 16 4`, sha256 | ✅ v2/v3 signatures true, `native-code: 'arm64-v8a'`, package `ai.storyteller.deckcraft`, versionName `0.21.0`, versionCode `16782592`, 16 KB aligned |
 | Presentation fonts are embedded | the generated font table has 57 `CraftFont` entries; font data is present in the shipped `.so` | ✅ fonts from `craft-fonts` @ `37827adc` |
-| The shipped tree matches the built tree | fresh v0.13.1 worktree, patch applied, port crate and `vendor/` copied in; every source file compared by SHA-256 | ✅ byte-identical |
+| The shipped tree matches the built tree | fresh `git archive fc21937d` tree + patch applied + port crate and `vendor/` copied in compared with the build tree | ✅ patched files, `apps/deckcraft-android/` and `vendor/` identical |
 | Behaviour on real hardware | not run: no device was connected during this build | ⚠️ unverified |
 
 **Before trusting the APK:** the source side is verified as listed above; runtime behaviour rests
@@ -122,13 +122,13 @@ Every port in this set is built from the same patched upstream tree and publishe
 [@physicistlk](https://github.com/physicistlk). Each link goes to that port's latest
 release, which carries the signed `arm64-v8a` APK:
 
-- [cadcraft-android](https://github.com/physicistlk/cadcraft-android/releases/latest) — CadCraft 0.21.0
+- [cadcraft-android](https://github.com/physicistlk/cadcraft-android/releases/latest) — CadCraft 0.22.1
 - [gridcraft-android](https://github.com/physicistlk/gridcraft-android/releases/latest) — GridCraft 0.20.0
-- [lightcraft-android](https://github.com/physicistlk/lightcraft-android/releases/latest) — LightCraft 0.22.0
+- [lightcraft-android](https://github.com/physicistlk/lightcraft-android/releases/latest) — LightCraft 0.24.0
 - [pdfcraft-android](https://github.com/physicistlk/pdfcraft-android/releases/latest) — PdfCraft 0.23.2
-- [photocraft-android](https://github.com/physicistlk/photocraft-android/releases/latest) — PhotoCraft 0.23.1
-- [vectorcraft-android](https://github.com/physicistlk/vectorcraft-android/releases/latest) — VectorCraft 0.25.1
-- [wordcraft-android](https://github.com/physicistlk/wordcraft-android/releases/latest) — WordCraft 0.20.0
+- [photocraft-android](https://github.com/physicistlk/photocraft-android/releases/latest) — PhotoCraft 0.24.6
+- [vectorcraft-android](https://github.com/physicistlk/vectorcraft-android/releases/latest) — VectorCraft 0.27.0
+- [wordcraft-android](https://github.com/physicistlk/wordcraft-android/releases/latest) — WordCraft 0.22.0
 
 ## Credits and licence
 
